@@ -39,7 +39,7 @@ CloseWindow()
 ## Setup
 
 ```sh
-git clone --recursive --shallow-submodules https://github.com/tomash/zmij
+git clone https://github.com/tomash/zmij
 cd zmij
 ```
 
@@ -48,10 +48,12 @@ You need **raylib** (6.x) installed as a shared library: for example
 build. The games look for `/usr/lib/libraylib.so`; set `RAYLIB_LIB` to point
 elsewhere.
 
-The bindings are a git submodule of
-[tomash/raylib-bindings](https://github.com/tomash/raylib-bindings), branch
-`fix/color-set-u32`: upstream plus one fix (`Color#set_u32`) waiting to go
-upstream. The prebuilt libraries shipped in that repository are not used.
+The bindings' Ruby sources are vendored in
+[`vendor/raylib-bindings`](vendor/raylib-bindings) (zlib license, kept with
+them), taken from [tomash/raylib-bindings](https://github.com/tomash/raylib-bindings)
+branch `fix/color-set-u32`: upstream plus one fix (`Color#set_u32`) waiting to go
+upstream. `tools/update-bindings.sh` refreshes them. The prebuilt libraries that
+repository ships are not included; the system raylib is used.
 
 ### CRuby
 

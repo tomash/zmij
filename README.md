@@ -76,6 +76,35 @@ The first compile of a game takes a few minutes: it compiles all ~6000 lines of
 the bindings. The result is a single native binary of about 3 MB that links
 only against raylib and libc.
 
+### In a browser
+
+The same games build for the web with Spinel's `--target=wasm32-emscripten`
+([matz/spinel#13590](https://github.com/matz/spinel/pull/13590); until it
+lands, build Spinel from the `wasm32-emscripten` branch of
+[tomash/spinel](https://github.com/tomash/spinel)) and
+[Emscripten](https://emscripten.org/):
+
+```sh
+# once: raylib for the web, and spinel's runtime for emscripten
+make -C ~/src/raylib/src PLATFORM=PLATFORM_WEB      # -> libraylib.web.a
+make -C /path/to/spinel emscripten-rt
+
+make web GAME=breakout SPINEL=/path/to/spinel/spinel \
+  RAYLIB_WEB=~/src/raylib/src/libraylib.web.a
+make serve                     # http://localhost:8000/breakout.html
+```
+
+A browser has no `dlopen`, so raylib cannot be looked up at run time as the
+`ffi` gem does. The web build uses [`lib/raylib_static.rb`](lib/raylib_static.rb)
+instead: the same `Raylib` API, generated from raylib-bindings by
+[`tools/gen_static_bindings.rb`](tools/gen_static_bindings.rb) as Spinel's
+statically linked `ffi_func` / `ffi_struct` declarations. `lib/zmij.rb` picks it
+when Spinel is given `-D ZMIJ_STATIC`, so the game source does not change.
+`make static GAME=x` uses it for a native build too: it compiles in seconds
+rather than minutes, into a 600 KB binary. A few parts of raylib are not in it
+yet (structs that nest other structs, such as `Camera2D` and `Font`, and the
+functions that take them); the generated file lists them at the end.
+
 ## Games
 
 | game | keys |
@@ -102,7 +131,8 @@ best. The games here stick to a few habits:
 ## Tested with
 
 - ruby 4.0.9, ffi 1.17.4
-- Spinel `86c056b18`
+- Spinel `86c056b18` (native), `wasm32-emscripten` branch (web)
+- Emscripten 7.0.0-git, Chromium
 - raylib 6.2 on Linux x86_64
 
 ## License

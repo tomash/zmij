@@ -6,16 +6,22 @@
 #   make play GAME=snake      compile, then run the binary
 #   make all                  compile every game
 #   make shots                screenshots of every game, on both runtimes
+#   make static GAME=snake    compile with the statically linked bindings
+#   make web GAME=snake       build/web/snake.html for a browser
+#                             (spinel --target=wasm32-emscripten, emcc,
+#                             RAYLIB_WEB = raylib's PLATFORM_WEB archive)
+#   make bindings             regenerate lib/raylib_static.rb
 
 RUBY   ?= ruby
 SPINEL ?= spinel
 GAME   ?= coins
 FRAMES ?= 90
+RAYLIB_WEB ?= libraylib.web.a
 
 GAMES := $(basename $(notdir $(wildcard games/*.rb)))
 DEPS  := lib/zmij.rb $(wildcard vendor/raylib-bindings/lib/*.rb)
 
-.PHONY: all run build play shots clean
+.PHONY: all run build play shots static web serve bindings clean
 
 all: $(addprefix build/,$(GAMES))
 
@@ -38,6 +44,27 @@ shots: all
 	  ./build/$$g $(FRAMES) >/dev/null 2>&1 && mv shots/$$g.png shots/$$g.spinel.png; \
 	  echo "$$g: shots/$$g.cruby.png shots/$$g.spinel.png"; \
 	done
+
+STATIC_DEPS := lib/zmij.rb lib/raylib_static.rb lib/raylib_static_helper.rb
+
+build/%-static: games/%.rb $(STATIC_DEPS)
+	@mkdir -p build
+	$(SPINEL) -D ZMIJ_STATIC $< -o $@
+
+build/web/%.html: games/%.rb $(STATIC_DEPS)
+	@mkdir -p build/web
+	$(SPINEL) --target=wasm32-emscripten -D ZMIJ_STATIC $< -o $@ \
+	  --link $(RAYLIB_WEB) --link -sUSE_GLFW=3 --link -sASYNCIFY
+
+static: build/$(GAME)-static
+
+web: build/web/$(GAME).html
+
+serve:
+	python3 -m http.server 8000 --directory build/web
+
+bindings:
+	$(RUBY) tools/gen_static_bindings.rb
 
 clean:
 	rm -rf build

@@ -2,9 +2,15 @@
 # (vendor/raylib-bindings, an ffi-gem binding) against the system raylib, and
 # works the same under CRuby (with the ffi gem) and when compiled by Spinel.
 
-require_relative '../vendor/raylib-bindings/lib/raylib'
-
-Raylib.load_lib(ENV.fetch('RAYLIB_LIB', '/usr/lib/libraylib.so'))
+if defined?(ZMIJ_STATIC) && ZMIJ_STATIC
+  # `spinel -D ZMIJ_STATIC`: the same API, linked statically
+  # (tools/gen_static_bindings.rb) -- what a WebAssembly build needs
+  require_relative 'raylib_static'
+  require_relative 'raylib_static_helper'
+else
+  require_relative '../vendor/raylib-bindings/lib/raylib'
+  Raylib.load_lib(ENV.fetch('RAYLIB_LIB', '/usr/lib/libraylib.so'))
+end
 
 # Make raylib's functions and constants callable bare, as in C. Spinel does
 # not take a top-level `include` in a required file, so include into Object,

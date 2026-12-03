@@ -2,3 +2,4 @@
 	path = vendor/raylib-bindings
 	url = https://github.com/tomash/raylib-bindings.git
 	branch = fix/color-set-u32
+	shallow = true

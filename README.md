@@ -39,7 +39,7 @@ CloseWindow()
 ## Setup
 
 ```sh
-git clone --recursive https://github.com/tomash/zmij
+git clone --recursive --shallow-submodules https://github.com/tomash/zmij
 cd zmij
 ```
 

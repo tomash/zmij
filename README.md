@@ -1,0 +1,109 @@
+# zmij
+
+Small games in Ruby with [raylib](https://www.raylib.com/). Each one runs as an
+ordinary script on **CRuby**, or compiles with
+**[Spinel](https://github.com/matz/spinel)** into a single native binary, from
+the same source.
+
+*Żmij* is a many-headed dragon of Slavic folklore: one body, more than one head.
+
+| coins | breakout | snake |
+|---|---|---|
+| ![coins](shots/coins.png) | ![breakout](shots/breakout.png) | ![snake](shots/snake.png) |
+
+## How it works
+
+The games use [raylib-bindings](https://github.com/vaiorabbit/raylib-bindings),
+an existing raylib binding for Ruby built on the `ffi` gem. CRuby runs it with
+the `ffi` gem. Spinel compiles it as it stands, through its own implementation
+of the `ffi` gem's API, including structs passed by value (`Color`, `Vector2`,
+`Rectangle`).
+
+[`lib/zmij.rb`](lib/zmij.rb) is the only glue. It loads the bindings against
+the system raylib, includes `Raylib` so calls read as in C
+(`DrawText(...)`), and adds a frame limit used for screenshots.
+
+```ruby
+require_relative '../lib/zmij'
+
+InitWindow(800, 450, "hello")
+until WindowShouldClose()
+  BeginDrawing()
+  ClearBackground(RAYWHITE)
+  DrawCircleV(Vector2.create(400, 225), 50, RED)
+  EndDrawing()
+end
+CloseWindow()
+```
+
+## Setup
+
+```sh
+git clone --recursive https://github.com/tomash/zmij
+cd zmij
+```
+
+You need **raylib** (6.x) installed as a shared library: for example
+`pacman -S raylib` on Arch/Manjaro, `brew install raylib` on macOS, or a source
+build. The games look for `/usr/lib/libraylib.so`; set `RAYLIB_LIB` to point
+elsewhere.
+
+The bindings are a git submodule of
+[tomash/raylib-bindings](https://github.com/tomash/raylib-bindings), branch
+`fix/color-set-u32`: upstream plus one fix (`Color#set_u32`) waiting to go
+upstream. The prebuilt libraries shipped in that repository are not used.
+
+### CRuby
+
+```sh
+gem install ffi
+make run GAME=snake          # or: ruby games/snake.rb
+```
+
+### Spinel
+
+Build [Spinel](https://github.com/matz/spinel) from a recent master (tested at
+`86c056b18`), then:
+
+```sh
+make play GAME=snake SPINEL=/path/to/spinel/spinel
+make all                     # every game into build/
+```
+
+The first compile of a game takes a few minutes: it compiles all ~6000 lines of
+the bindings. The result is a single native binary of about 3 MB that links
+only against raylib and libc.
+
+## Games
+
+| game | keys |
+|---|---|
+| [coins](games/coins.rb) | arrows move; collect all the coins before time runs out |
+| [breakout](games/breakout.rb) | left/right move the paddle, SPACE launches |
+| [snake](games/snake.rb) | arrows steer |
+
+ENTER restarts after a round. Passing a frame count (`ruby games/snake.rb 90`
+or `./build/snake 90`) runs that many frames, saves `shots/<game>.png` and
+exits. `make shots` does that for every game on both runtimes.
+
+## Writing a game that works on both
+
+Spinel compiles Ruby ahead of time, inferring types instead of carrying them
+at run time. Code that keeps each variable to one kind of value compiles
+best. The games here stick to a few habits:
+
+- one class per kind of thing (`Player`, `Coin`, `Brick`), with arrays of one class;
+- numbers that stay floats (`0.0`, not `0`) where they are positions or speeds;
+- raylib structs created once (`Rectangle.create`) and updated through their
+  accessors (`rect.x = ...`), not re-created every frame.
+
+## Tested with
+
+- ruby 4.0.9, ffi 1.17.4
+- Spinel `86c056b18`
+- raylib 6.2 on Linux x86_64
+
+## License
+
+MIT, see [LICENSE](LICENSE). raylib-bindings is under the zlib license; raylib
+itself is zlib/libpng.

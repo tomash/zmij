@@ -3,8 +3,8 @@
 # sources and license, not the prebuilt libraries the repository carries.
 #   tools/update-bindings.sh [repo-url] [branch]
 set -e
-url=${1:-https://github.com/tomash/raylib-bindings.git}
-branch=${2:-fix/color-set-u32}
+url=${1:-https://github.com/vaiorabbit/raylib-bindings.git}
+branch=${2:-main}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 git clone -q --depth 1 --filter=blob:none --sparse -b "$branch" "$url" "$tmp/rb"

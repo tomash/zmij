@@ -50,9 +50,7 @@ elsewhere.
 
 The bindings' Ruby sources are vendored in
 [`vendor/raylib-bindings`](vendor/raylib-bindings) (zlib license, kept with
-them), taken from [tomash/raylib-bindings](https://github.com/tomash/raylib-bindings)
-branch `fix/color-set-u32`: upstream plus one fix (`Color#set_u32`) waiting to go
-upstream. `tools/update-bindings.sh` refreshes them. The prebuilt libraries that
+them), taken from upstream `main`. `tools/update-bindings.sh` refreshes them. The prebuilt libraries that
 repository ships are not included; the system raylib is used.
 
 ### CRuby
@@ -78,10 +76,8 @@ only against raylib and libc.
 
 ### In a browser
 
-The same games build for the web with Spinel's `--target=wasm32-emscripten`
-([matz/spinel#13590](https://github.com/matz/spinel/pull/13590); until it
-lands, build Spinel from the `wasm32-emscripten` branch of
-[tomash/spinel](https://github.com/tomash/spinel)) and
+The same games build for the web with
+[Spinel](https://github.com/matz/spinel)'s `--target=wasm32-emscripten` and
 [Emscripten](https://emscripten.org/):
 
 ```sh

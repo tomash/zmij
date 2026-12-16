@@ -2,7 +2,7 @@
 # lib/raylib_main.rb -- do not edit. Spinel-native, statically linked raylib
 # bindings with raylib-bindings' surface; lib/zmij.rb loads this file when
 # compiling with `spinel -D ZMIJ_STATIC` (needed for wasm32-emscripten).
-# 506 functions, 13 structs; left out: 113 functions, 20 structs (listed at the end).
+# 554 functions, 24 structs; left out: 65 functions, 11 structs (listed at the end).
 
 module RaylibC
   ffi_lib "raylib"
@@ -15,9 +15,18 @@ module RaylibC
   ffi_struct :Rectangle, [[:x, :float], [:y, :float], [:width, :float], [:height, :float]]
   ffi_struct :Image, [[:data, :ptr], [:width, :int], [:height, :int], [:mipmaps, :int], [:format, :int]]
   ffi_struct :Texture, [[:id, :uint32], [:width, :int], [:height, :int], [:mipmaps, :int], [:format, :int]]
+  ffi_struct :RenderTexture, [[:id, :uint32], [:texture_id, :uint32], [:texture_width, :int], [:texture_height, :int], [:texture_mipmaps, :int], [:texture_format, :int], [:depth_id, :uint32], [:depth_width, :int], [:depth_height, :int], [:depth_mipmaps, :int], [:depth_format, :int]]
+  ffi_struct :NPatchInfo, [[:source_x, :float], [:source_y, :float], [:source_width, :float], [:source_height, :float], [:left, :int], [:top, :int], [:right, :int], [:bottom, :int], [:layout, :int]]
+  ffi_struct :Font, [[:baseSize, :int], [:glyphCount, :int], [:glyphPadding, :int], [:texture_id, :uint32], [:texture_width, :int], [:texture_height, :int], [:texture_mipmaps, :int], [:texture_format, :int], [:recs, :ptr], [:glyphs, :ptr]]
+  ffi_struct :Camera3D, [[:position_x, :float], [:position_y, :float], [:position_z, :float], [:target_x, :float], [:target_y, :float], [:target_z, :float], [:up_x, :float], [:up_y, :float], [:up_z, :float], [:fovy, :float], [:projection, :int]]
+  ffi_struct :Camera2D, [[:offset_x, :float], [:offset_y, :float], [:target_x, :float], [:target_y, :float], [:rotation, :float], [:zoom, :float]]
   ffi_struct :Mesh, [[:vertexCount, :int], [:triangleCount, :int], [:vertices, :ptr], [:texcoords, :ptr], [:texcoords2, :ptr], [:normals, :ptr], [:tangents, :ptr], [:colors, :ptr], [:indices, :ptr], [:boneCount, :int], [:boneIndices, :ptr], [:boneWeights, :ptr], [:animVertices, :ptr], [:animNormals, :ptr], [:vaoId, :uint32], [:vboId, :ptr]]
   ffi_struct :Shader, [[:id, :uint32], [:locs, :ptr]]
+  ffi_struct :Transform, [[:translation_x, :float], [:translation_y, :float], [:translation_z, :float], [:rotation_x, :float], [:rotation_y, :float], [:rotation_z, :float], [:rotation_w, :float], [:scale_x, :float], [:scale_y, :float], [:scale_z, :float]]
   ffi_struct :ModelSkeleton, [[:boneCount, :uint32], [:bones, :ptr], [:bindPose, :ptr]]
+  ffi_struct :Ray, [[:position_x, :float], [:position_y, :float], [:position_z, :float], [:direction_x, :float], [:direction_y, :float], [:direction_z, :float]]
+  ffi_struct :RayCollision, [[:hit, :bool], [:distance, :float], [:point_x, :float], [:point_y, :float], [:point_z, :float], [:normal_x, :float], [:normal_y, :float], [:normal_z, :float]]
+  ffi_struct :BoundingBox, [[:min_x, :float], [:min_y, :float], [:min_z, :float], [:max_x, :float], [:max_y, :float], [:max_z, :float]]
   ffi_struct :Wave, [[:frameCount, :uint32], [:sampleRate, :uint32], [:sampleSize, :uint32], [:channels, :uint32], [:data, :ptr]]
   ffi_struct :AudioStream, [[:buffer, :ptr], [:processor, :ptr], [:sampleRate, :uint32], [:sampleSize, :uint32], [:channels, :uint32]]
   ffi_struct :FilePathList, [[:count, :uint32], [:paths, :ptr]]
@@ -81,8 +90,11 @@ module RaylibC
   attach_function :c_ClearBackground, :ClearBackground, [:Color], :void
   attach_function :c_BeginDrawing, :BeginDrawing, [], :void
   attach_function :c_EndDrawing, :EndDrawing, [], :void
+  attach_function :c_BeginMode2D, :BeginMode2D, [:Camera2D], :void
   attach_function :c_EndMode2D, :EndMode2D, [], :void
+  attach_function :c_BeginMode3D, :BeginMode3D, [:Camera3D], :void
   attach_function :c_EndMode3D, :EndMode3D, [], :void
+  attach_function :c_BeginTextureMode, :BeginTextureMode, [:RenderTexture], :void
   attach_function :c_EndTextureMode, :EndTextureMode, [], :void
   attach_function :c_BeginShaderMode, :BeginShaderMode, [:Shader], :void
   attach_function :c_EndShaderMode, :EndShaderMode, [], :void
@@ -101,6 +113,14 @@ module RaylibC
   attach_function :c_SetShaderValueMatrix, :SetShaderValueMatrix, [:Shader, :int, :Matrix], :void
   attach_function :c_SetShaderValueTexture, :SetShaderValueTexture, [:Shader, :int, :Texture], :void
   attach_function :c_UnloadShader, :UnloadShader, [:Shader], :void
+  attach_function :c_GetScreenToWorldRay, :GetScreenToWorldRay, [:Vector2, :Camera3D], :Ray
+  attach_function :c_GetScreenToWorldRayEx, :GetScreenToWorldRayEx, [:Vector2, :Camera3D, :int, :int], :Ray
+  attach_function :c_GetWorldToScreen, :GetWorldToScreen, [:Vector3, :Camera3D], :Vector2
+  attach_function :c_GetWorldToScreenEx, :GetWorldToScreenEx, [:Vector3, :Camera3D, :int, :int], :Vector2
+  attach_function :c_GetWorldToScreen2D, :GetWorldToScreen2D, [:Vector2, :Camera2D], :Vector2
+  attach_function :c_GetScreenToWorld2D, :GetScreenToWorld2D, [:Vector2, :Camera2D], :Vector2
+  attach_function :c_GetCameraMatrix, :GetCameraMatrix, [:Camera3D], :Matrix
+  attach_function :c_GetCameraMatrix2D, :GetCameraMatrix2D, [:Camera2D], :Matrix
   attach_function :c_SetTargetFPS, :SetTargetFPS, [:int], :void
   attach_function :c_GetFrameTime, :GetFrameTime, [], :float
   attach_function :c_GetTime, :GetTime, [], :double
@@ -323,6 +343,7 @@ module RaylibC
   attach_function :c_ImageFromImage, :ImageFromImage, [:Image, :Rectangle], :Image
   attach_function :c_ImageFromChannel, :ImageFromChannel, [:Image, :int], :Image
   attach_function :c_ImageText, :ImageText, [:str, :int, :Color], :Image
+  attach_function :c_ImageTextEx, :ImageTextEx, [:Font, :str, :float, :float, :Color], :Image
   attach_function :c_ImageFormat, :ImageFormat, [:ptr, :int], :void
   attach_function :c_ImageToPOT, :ImageToPOT, [:ptr, :Color], :void
   attach_function :c_ImageCrop, :ImageCrop, [:ptr, :Rectangle], :void
@@ -383,11 +404,17 @@ module RaylibC
   attach_function :c_ImageDrawImageRec, :ImageDrawImageRec, [:ptr, :Image, :Rectangle, :Vector2, :Color], :void
   attach_function :c_ImageDrawImagePro, :ImageDrawImagePro, [:ptr, :Image, :Rectangle, :Rectangle, :Vector2, :float, :Color], :void
   attach_function :c_ImageDrawText, :ImageDrawText, [:ptr, :str, :int, :int, :int, :Color], :void
+  attach_function :c_ImageDrawTextEx, :ImageDrawTextEx, [:ptr, :Font, :str, :Vector2, :float, :float, :Color], :void
+  attach_function :c_ImageDrawTextPro, :ImageDrawTextPro, [:ptr, :Font, :str, :Vector2, :Vector2, :float, :float, :float, :Color], :void
   attach_function :c_LoadTexture, :LoadTexture, [:str], :Texture
   attach_function :c_LoadTextureFromImage, :LoadTextureFromImage, [:Image], :Texture
   attach_function :c_LoadTextureCubemap, :LoadTextureCubemap, [:Image, :int], :Texture
+  attach_function :c_LoadRenderTexture, :LoadRenderTexture, [:int, :int], :RenderTexture
+  attach_function :c_LoadRenderTextureEx, :LoadRenderTextureEx, [:int, :int, :int], :RenderTexture
   attach_function :c_IsTextureValid, :IsTextureValid, [:Texture], :bool
   attach_function :c_UnloadTexture, :UnloadTexture, [:Texture], :void
+  attach_function :c_IsRenderTextureValid, :IsRenderTextureValid, [:RenderTexture], :bool
+  attach_function :c_UnloadRenderTexture, :UnloadRenderTexture, [:RenderTexture], :void
   attach_function :c_UpdateTexture, :UpdateTexture, [:Texture, :ptr], :void
   attach_function :c_UpdateTextureRec, :UpdateTextureRec, [:Texture, :Rectangle, :ptr], :void
   attach_function :c_GenTextureMipmaps, :GenTextureMipmaps, [:ptr], :void
@@ -398,6 +425,7 @@ module RaylibC
   attach_function :c_DrawTextureEx, :DrawTextureEx, [:Texture, :Vector2, :float, :float, :Color], :void
   attach_function :c_DrawTextureRec, :DrawTextureRec, [:Texture, :Rectangle, :Vector2, :Color], :void
   attach_function :c_DrawTexturePro, :DrawTexturePro, [:Texture, :Rectangle, :Rectangle, :Vector2, :float, :Color], :void
+  attach_function :c_DrawTextureNPatch, :DrawTextureNPatch, [:Texture, :NPatchInfo, :Rectangle, :Vector2, :float, :Color], :void
   attach_function :c_ColorIsEqual, :ColorIsEqual, [:Color, :Color], :bool
   attach_function :c_Fade, :Fade, [:Color, :float], :Color
   attach_function :c_ColorToInt, :ColorToInt, [:Color], :int
@@ -415,13 +443,29 @@ module RaylibC
   attach_function :c_GetPixelColor, :GetPixelColor, [:ptr, :int], :Color
   attach_function :c_SetPixelColor, :SetPixelColor, [:ptr, :Color, :int], :void
   attach_function :c_GetPixelDataSize, :GetPixelDataSize, [:int, :int, :int], :int
+  attach_function :c_GetFontDefault, :GetFontDefault, [], :Font
+  attach_function :c_LoadFont, :LoadFont, [:str], :Font
+  attach_function :c_LoadFontEx, :LoadFontEx, [:str, :int, :ptr, :int], :Font
+  attach_function :c_LoadFontFromImage, :LoadFontFromImage, [:Image, :Color, :int], :Font
+  attach_function :c_LoadFontFromMemory, :LoadFontFromMemory, [:str, :ptr, :int, :int, :ptr, :int], :Font
+  attach_function :c_IsFontValid, :IsFontValid, [:Font], :bool
   attach_function :c_LoadFontData, :LoadFontData, [:ptr, :int, :int, :ptr, :int, :int, :ptr], :ptr
   attach_function :c_GenImageFontAtlas, :GenImageFontAtlas, [:ptr, :ptr, :int, :int, :int, :int], :Image
   attach_function :c_UnloadFontData, :UnloadFontData, [:ptr, :int], :void
+  attach_function :c_UnloadFont, :UnloadFont, [:Font], :void
+  attach_function :c_ExportFontAsCode, :ExportFontAsCode, [:Font, :str], :bool
   attach_function :c_DrawFPS, :DrawFPS, [:int, :int], :void
   attach_function :c_DrawText, :DrawText, [:str, :int, :int, :int, :Color], :void
+  attach_function :c_DrawTextEx, :DrawTextEx, [:Font, :str, :Vector2, :float, :float, :Color], :void
+  attach_function :c_DrawTextPro, :DrawTextPro, [:Font, :str, :Vector2, :Vector2, :float, :float, :float, :Color], :void
+  attach_function :c_DrawTextCodepoint, :DrawTextCodepoint, [:Font, :int, :Vector2, :float, :Color], :void
+  attach_function :c_DrawTextCodepoints, :DrawTextCodepoints, [:Font, :ptr, :int, :Vector2, :float, :float, :Color], :void
   attach_function :c_SetTextLineSpacing, :SetTextLineSpacing, [:int], :void
   attach_function :c_MeasureText, :MeasureText, [:str, :int], :int
+  attach_function :c_MeasureTextEx, :MeasureTextEx, [:Font, :str, :float, :float], :Vector2
+  attach_function :c_MeasureTextCodepoints, :MeasureTextCodepoints, [:Font, :ptr, :int, :float, :float], :Vector2
+  attach_function :c_GetGlyphIndex, :GetGlyphIndex, [:Font, :int], :int
+  attach_function :c_GetGlyphAtlasRec, :GetGlyphAtlasRec, [:Font, :int], :Rectangle
   attach_function :c_LoadUTF8, :LoadUTF8, [:ptr, :int], :str
   attach_function :c_UnloadUTF8, :UnloadUTF8, [:str], :void
   attach_function :c_LoadCodepoints, :LoadCodepoints, [:str, :ptr], :ptr
@@ -475,10 +519,16 @@ module RaylibC
   attach_function :c_DrawCapsule, :DrawCapsule, [:Vector3, :Vector3, :float, :int, :int, :Color], :void
   attach_function :c_DrawCapsuleWires, :DrawCapsuleWires, [:Vector3, :Vector3, :float, :int, :int, :Color], :void
   attach_function :c_DrawPlane, :DrawPlane, [:Vector3, :Vector2, :Color], :void
+  attach_function :c_DrawRay, :DrawRay, [:Ray, :Color], :void
   attach_function :c_DrawGrid, :DrawGrid, [:int, :float], :void
+  attach_function :c_DrawBoundingBox, :DrawBoundingBox, [:BoundingBox, :Color], :void
+  attach_function :c_DrawBillboard, :DrawBillboard, [:Camera3D, :Texture, :Vector3, :float, :Color], :void
+  attach_function :c_DrawBillboardRec, :DrawBillboardRec, [:Camera3D, :Texture, :Rectangle, :Vector3, :Vector2, :Color], :void
+  attach_function :c_DrawBillboardPro, :DrawBillboardPro, [:Camera3D, :Texture, :Rectangle, :Vector3, :Vector3, :Vector2, :Vector2, :float, :Color], :void
   attach_function :c_UploadMesh, :UploadMesh, [:ptr, :bool], :void
   attach_function :c_UpdateMeshBuffer, :UpdateMeshBuffer, [:Mesh, :int, :ptr, :int, :int], :void
   attach_function :c_UnloadMesh, :UnloadMesh, [:Mesh], :void
+  attach_function :c_GetMeshBoundingBox, :GetMeshBoundingBox, [:Mesh], :BoundingBox
   attach_function :c_GenMeshTangents, :GenMeshTangents, [:ptr], :void
   attach_function :c_ExportMesh, :ExportMesh, [:Mesh, :str], :bool
   attach_function :c_ExportMeshAsCode, :ExportMeshAsCode, [:Mesh, :str], :bool
@@ -499,6 +549,13 @@ module RaylibC
   attach_function :c_LoadModelAnimations, :LoadModelAnimations, [:str, :ptr], :ptr
   attach_function :c_UnloadModelAnimations, :UnloadModelAnimations, [:ptr, :int], :void
   attach_function :c_CheckCollisionSpheres, :CheckCollisionSpheres, [:Vector3, :float, :Vector3, :float], :bool
+  attach_function :c_CheckCollisionBoxes, :CheckCollisionBoxes, [:BoundingBox, :BoundingBox], :bool
+  attach_function :c_CheckCollisionBoxSphere, :CheckCollisionBoxSphere, [:BoundingBox, :Vector3, :float], :bool
+  attach_function :c_GetRayCollisionSphere, :GetRayCollisionSphere, [:Ray, :Vector3, :float], :RayCollision
+  attach_function :c_GetRayCollisionBox, :GetRayCollisionBox, [:Ray, :BoundingBox], :RayCollision
+  attach_function :c_GetRayCollisionMesh, :GetRayCollisionMesh, [:Ray, :Mesh, :Matrix], :RayCollision
+  attach_function :c_GetRayCollisionTriangle, :GetRayCollisionTriangle, [:Ray, :Vector3, :Vector3, :Vector3], :RayCollision
+  attach_function :c_GetRayCollisionQuad, :GetRayCollisionQuad, [:Ray, :Vector3, :Vector3, :Vector3, :Vector3], :RayCollision
   attach_function :c_InitAudioDevice, :InitAudioDevice, [], :void
   attach_function :c_CloseAudioDevice, :CloseAudioDevice, [], :void
   attach_function :c_IsAudioDeviceReady, :IsAudioDeviceReady, [], :bool
@@ -982,6 +1039,189 @@ module Raylib
     def format=(v) RaylibC.Texture_set_format(@ptr, v) end
   end
 
+  class RenderTexture
+    attr_reader :ptr
+
+    def initialize(ptr = RaylibC.RenderTexture_new) = @ptr = ptr
+    def self.wrap(ptr) = new(ptr)
+    def id = RaylibC.RenderTexture_get_id(@ptr)
+    def id=(v) RaylibC.RenderTexture_set_id(@ptr, v) end
+    def texture
+      v = Texture.new
+      RaylibC.Texture_set_id(v.ptr, RaylibC.RenderTexture_get_texture_id(@ptr))
+      RaylibC.Texture_set_width(v.ptr, RaylibC.RenderTexture_get_texture_width(@ptr))
+      RaylibC.Texture_set_height(v.ptr, RaylibC.RenderTexture_get_texture_height(@ptr))
+      RaylibC.Texture_set_mipmaps(v.ptr, RaylibC.RenderTexture_get_texture_mipmaps(@ptr))
+      RaylibC.Texture_set_format(v.ptr, RaylibC.RenderTexture_get_texture_format(@ptr))
+      v
+    end
+    def texture=(v)
+      RaylibC.RenderTexture_set_texture_id(@ptr, RaylibC.Texture_get_id(v.ptr))
+      RaylibC.RenderTexture_set_texture_width(@ptr, RaylibC.Texture_get_width(v.ptr))
+      RaylibC.RenderTexture_set_texture_height(@ptr, RaylibC.Texture_get_height(v.ptr))
+      RaylibC.RenderTexture_set_texture_mipmaps(@ptr, RaylibC.Texture_get_mipmaps(v.ptr))
+      RaylibC.RenderTexture_set_texture_format(@ptr, RaylibC.Texture_get_format(v.ptr))
+    end
+    def depth
+      v = Texture.new
+      RaylibC.Texture_set_id(v.ptr, RaylibC.RenderTexture_get_depth_id(@ptr))
+      RaylibC.Texture_set_width(v.ptr, RaylibC.RenderTexture_get_depth_width(@ptr))
+      RaylibC.Texture_set_height(v.ptr, RaylibC.RenderTexture_get_depth_height(@ptr))
+      RaylibC.Texture_set_mipmaps(v.ptr, RaylibC.RenderTexture_get_depth_mipmaps(@ptr))
+      RaylibC.Texture_set_format(v.ptr, RaylibC.RenderTexture_get_depth_format(@ptr))
+      v
+    end
+    def depth=(v)
+      RaylibC.RenderTexture_set_depth_id(@ptr, RaylibC.Texture_get_id(v.ptr))
+      RaylibC.RenderTexture_set_depth_width(@ptr, RaylibC.Texture_get_width(v.ptr))
+      RaylibC.RenderTexture_set_depth_height(@ptr, RaylibC.Texture_get_height(v.ptr))
+      RaylibC.RenderTexture_set_depth_mipmaps(@ptr, RaylibC.Texture_get_mipmaps(v.ptr))
+      RaylibC.RenderTexture_set_depth_format(@ptr, RaylibC.Texture_get_format(v.ptr))
+    end
+  end
+
+  class NPatchInfo
+    attr_reader :ptr
+
+    def initialize(ptr = RaylibC.NPatchInfo_new) = @ptr = ptr
+    def self.wrap(ptr) = new(ptr)
+    def source
+      v = Rectangle.new
+      RaylibC.Rectangle_set_x(v.ptr, RaylibC.NPatchInfo_get_source_x(@ptr))
+      RaylibC.Rectangle_set_y(v.ptr, RaylibC.NPatchInfo_get_source_y(@ptr))
+      RaylibC.Rectangle_set_width(v.ptr, RaylibC.NPatchInfo_get_source_width(@ptr))
+      RaylibC.Rectangle_set_height(v.ptr, RaylibC.NPatchInfo_get_source_height(@ptr))
+      v
+    end
+    def source=(v)
+      RaylibC.NPatchInfo_set_source_x(@ptr, RaylibC.Rectangle_get_x(v.ptr))
+      RaylibC.NPatchInfo_set_source_y(@ptr, RaylibC.Rectangle_get_y(v.ptr))
+      RaylibC.NPatchInfo_set_source_width(@ptr, RaylibC.Rectangle_get_width(v.ptr))
+      RaylibC.NPatchInfo_set_source_height(@ptr, RaylibC.Rectangle_get_height(v.ptr))
+    end
+    def left = RaylibC.NPatchInfo_get_left(@ptr)
+    def left=(v) RaylibC.NPatchInfo_set_left(@ptr, v) end
+    def top = RaylibC.NPatchInfo_get_top(@ptr)
+    def top=(v) RaylibC.NPatchInfo_set_top(@ptr, v) end
+    def right = RaylibC.NPatchInfo_get_right(@ptr)
+    def right=(v) RaylibC.NPatchInfo_set_right(@ptr, v) end
+    def bottom = RaylibC.NPatchInfo_get_bottom(@ptr)
+    def bottom=(v) RaylibC.NPatchInfo_set_bottom(@ptr, v) end
+    def layout = RaylibC.NPatchInfo_get_layout(@ptr)
+    def layout=(v) RaylibC.NPatchInfo_set_layout(@ptr, v) end
+  end
+
+  class Font
+    attr_reader :ptr
+
+    def initialize(ptr = RaylibC.Font_new) = @ptr = ptr
+    def self.wrap(ptr) = new(ptr)
+    def baseSize = RaylibC.Font_get_baseSize(@ptr)
+    def baseSize=(v) RaylibC.Font_set_baseSize(@ptr, v) end
+    def glyphCount = RaylibC.Font_get_glyphCount(@ptr)
+    def glyphCount=(v) RaylibC.Font_set_glyphCount(@ptr, v) end
+    def glyphPadding = RaylibC.Font_get_glyphPadding(@ptr)
+    def glyphPadding=(v) RaylibC.Font_set_glyphPadding(@ptr, v) end
+    def texture
+      v = Texture.new
+      RaylibC.Texture_set_id(v.ptr, RaylibC.Font_get_texture_id(@ptr))
+      RaylibC.Texture_set_width(v.ptr, RaylibC.Font_get_texture_width(@ptr))
+      RaylibC.Texture_set_height(v.ptr, RaylibC.Font_get_texture_height(@ptr))
+      RaylibC.Texture_set_mipmaps(v.ptr, RaylibC.Font_get_texture_mipmaps(@ptr))
+      RaylibC.Texture_set_format(v.ptr, RaylibC.Font_get_texture_format(@ptr))
+      v
+    end
+    def texture=(v)
+      RaylibC.Font_set_texture_id(@ptr, RaylibC.Texture_get_id(v.ptr))
+      RaylibC.Font_set_texture_width(@ptr, RaylibC.Texture_get_width(v.ptr))
+      RaylibC.Font_set_texture_height(@ptr, RaylibC.Texture_get_height(v.ptr))
+      RaylibC.Font_set_texture_mipmaps(@ptr, RaylibC.Texture_get_mipmaps(v.ptr))
+      RaylibC.Font_set_texture_format(@ptr, RaylibC.Texture_get_format(v.ptr))
+    end
+    def recs = RaylibC.Font_get_recs(@ptr)
+    def recs=(v) RaylibC.Font_set_recs(@ptr, v) end
+    def glyphs = RaylibC.Font_get_glyphs(@ptr)
+    def glyphs=(v) RaylibC.Font_set_glyphs(@ptr, v) end
+  end
+
+  class Camera3D
+    attr_reader :ptr
+
+    def initialize(ptr = RaylibC.Camera3D_new) = @ptr = ptr
+    def self.wrap(ptr) = new(ptr)
+    def position
+      v = Vector3.new
+      RaylibC.Vector3_set_x(v.ptr, RaylibC.Camera3D_get_position_x(@ptr))
+      RaylibC.Vector3_set_y(v.ptr, RaylibC.Camera3D_get_position_y(@ptr))
+      RaylibC.Vector3_set_z(v.ptr, RaylibC.Camera3D_get_position_z(@ptr))
+      v
+    end
+    def position=(v)
+      RaylibC.Camera3D_set_position_x(@ptr, RaylibC.Vector3_get_x(v.ptr))
+      RaylibC.Camera3D_set_position_y(@ptr, RaylibC.Vector3_get_y(v.ptr))
+      RaylibC.Camera3D_set_position_z(@ptr, RaylibC.Vector3_get_z(v.ptr))
+    end
+    def target
+      v = Vector3.new
+      RaylibC.Vector3_set_x(v.ptr, RaylibC.Camera3D_get_target_x(@ptr))
+      RaylibC.Vector3_set_y(v.ptr, RaylibC.Camera3D_get_target_y(@ptr))
+      RaylibC.Vector3_set_z(v.ptr, RaylibC.Camera3D_get_target_z(@ptr))
+      v
+    end
+    def target=(v)
+      RaylibC.Camera3D_set_target_x(@ptr, RaylibC.Vector3_get_x(v.ptr))
+      RaylibC.Camera3D_set_target_y(@ptr, RaylibC.Vector3_get_y(v.ptr))
+      RaylibC.Camera3D_set_target_z(@ptr, RaylibC.Vector3_get_z(v.ptr))
+    end
+    def up
+      v = Vector3.new
+      RaylibC.Vector3_set_x(v.ptr, RaylibC.Camera3D_get_up_x(@ptr))
+      RaylibC.Vector3_set_y(v.ptr, RaylibC.Camera3D_get_up_y(@ptr))
+      RaylibC.Vector3_set_z(v.ptr, RaylibC.Camera3D_get_up_z(@ptr))
+      v
+    end
+    def up=(v)
+      RaylibC.Camera3D_set_up_x(@ptr, RaylibC.Vector3_get_x(v.ptr))
+      RaylibC.Camera3D_set_up_y(@ptr, RaylibC.Vector3_get_y(v.ptr))
+      RaylibC.Camera3D_set_up_z(@ptr, RaylibC.Vector3_get_z(v.ptr))
+    end
+    def fovy = RaylibC.Camera3D_get_fovy(@ptr)
+    def fovy=(v) RaylibC.Camera3D_set_fovy(@ptr, v) end
+    def projection = RaylibC.Camera3D_get_projection(@ptr)
+    def projection=(v) RaylibC.Camera3D_set_projection(@ptr, v) end
+  end
+
+  class Camera2D
+    attr_reader :ptr
+
+    def initialize(ptr = RaylibC.Camera2D_new) = @ptr = ptr
+    def self.wrap(ptr) = new(ptr)
+    def offset
+      v = Vector2.new
+      RaylibC.Vector2_set_x(v.ptr, RaylibC.Camera2D_get_offset_x(@ptr))
+      RaylibC.Vector2_set_y(v.ptr, RaylibC.Camera2D_get_offset_y(@ptr))
+      v
+    end
+    def offset=(v)
+      RaylibC.Camera2D_set_offset_x(@ptr, RaylibC.Vector2_get_x(v.ptr))
+      RaylibC.Camera2D_set_offset_y(@ptr, RaylibC.Vector2_get_y(v.ptr))
+    end
+    def target
+      v = Vector2.new
+      RaylibC.Vector2_set_x(v.ptr, RaylibC.Camera2D_get_target_x(@ptr))
+      RaylibC.Vector2_set_y(v.ptr, RaylibC.Camera2D_get_target_y(@ptr))
+      v
+    end
+    def target=(v)
+      RaylibC.Camera2D_set_target_x(@ptr, RaylibC.Vector2_get_x(v.ptr))
+      RaylibC.Camera2D_set_target_y(@ptr, RaylibC.Vector2_get_y(v.ptr))
+    end
+    def rotation = RaylibC.Camera2D_get_rotation(@ptr)
+    def rotation=(v) RaylibC.Camera2D_set_rotation(@ptr, v) end
+    def zoom = RaylibC.Camera2D_get_zoom(@ptr)
+    def zoom=(v) RaylibC.Camera2D_set_zoom(@ptr, v) end
+  end
+
   class Mesh
     attr_reader :ptr
 
@@ -1032,6 +1272,51 @@ module Raylib
     def locs=(v) RaylibC.Shader_set_locs(@ptr, v) end
   end
 
+  class Transform
+    attr_reader :ptr
+
+    def initialize(ptr = RaylibC.Transform_new) = @ptr = ptr
+    def self.wrap(ptr) = new(ptr)
+    def translation
+      v = Vector3.new
+      RaylibC.Vector3_set_x(v.ptr, RaylibC.Transform_get_translation_x(@ptr))
+      RaylibC.Vector3_set_y(v.ptr, RaylibC.Transform_get_translation_y(@ptr))
+      RaylibC.Vector3_set_z(v.ptr, RaylibC.Transform_get_translation_z(@ptr))
+      v
+    end
+    def translation=(v)
+      RaylibC.Transform_set_translation_x(@ptr, RaylibC.Vector3_get_x(v.ptr))
+      RaylibC.Transform_set_translation_y(@ptr, RaylibC.Vector3_get_y(v.ptr))
+      RaylibC.Transform_set_translation_z(@ptr, RaylibC.Vector3_get_z(v.ptr))
+    end
+    def rotation
+      v = Vector4.new
+      RaylibC.Vector4_set_x(v.ptr, RaylibC.Transform_get_rotation_x(@ptr))
+      RaylibC.Vector4_set_y(v.ptr, RaylibC.Transform_get_rotation_y(@ptr))
+      RaylibC.Vector4_set_z(v.ptr, RaylibC.Transform_get_rotation_z(@ptr))
+      RaylibC.Vector4_set_w(v.ptr, RaylibC.Transform_get_rotation_w(@ptr))
+      v
+    end
+    def rotation=(v)
+      RaylibC.Transform_set_rotation_x(@ptr, RaylibC.Vector4_get_x(v.ptr))
+      RaylibC.Transform_set_rotation_y(@ptr, RaylibC.Vector4_get_y(v.ptr))
+      RaylibC.Transform_set_rotation_z(@ptr, RaylibC.Vector4_get_z(v.ptr))
+      RaylibC.Transform_set_rotation_w(@ptr, RaylibC.Vector4_get_w(v.ptr))
+    end
+    def scale
+      v = Vector3.new
+      RaylibC.Vector3_set_x(v.ptr, RaylibC.Transform_get_scale_x(@ptr))
+      RaylibC.Vector3_set_y(v.ptr, RaylibC.Transform_get_scale_y(@ptr))
+      RaylibC.Vector3_set_z(v.ptr, RaylibC.Transform_get_scale_z(@ptr))
+      v
+    end
+    def scale=(v)
+      RaylibC.Transform_set_scale_x(@ptr, RaylibC.Vector3_get_x(v.ptr))
+      RaylibC.Transform_set_scale_y(@ptr, RaylibC.Vector3_get_y(v.ptr))
+      RaylibC.Transform_set_scale_z(@ptr, RaylibC.Vector3_get_z(v.ptr))
+    end
+  end
+
   class ModelSkeleton
     attr_reader :ptr
 
@@ -1043,6 +1328,103 @@ module Raylib
     def bones=(v) RaylibC.ModelSkeleton_set_bones(@ptr, v) end
     def bindPose = RaylibC.ModelSkeleton_get_bindPose(@ptr)
     def bindPose=(v) RaylibC.ModelSkeleton_set_bindPose(@ptr, v) end
+  end
+
+  class Ray
+    attr_reader :ptr
+
+    def initialize(ptr = RaylibC.Ray_new) = @ptr = ptr
+    def self.wrap(ptr) = new(ptr)
+    def position
+      v = Vector3.new
+      RaylibC.Vector3_set_x(v.ptr, RaylibC.Ray_get_position_x(@ptr))
+      RaylibC.Vector3_set_y(v.ptr, RaylibC.Ray_get_position_y(@ptr))
+      RaylibC.Vector3_set_z(v.ptr, RaylibC.Ray_get_position_z(@ptr))
+      v
+    end
+    def position=(v)
+      RaylibC.Ray_set_position_x(@ptr, RaylibC.Vector3_get_x(v.ptr))
+      RaylibC.Ray_set_position_y(@ptr, RaylibC.Vector3_get_y(v.ptr))
+      RaylibC.Ray_set_position_z(@ptr, RaylibC.Vector3_get_z(v.ptr))
+    end
+    def direction
+      v = Vector3.new
+      RaylibC.Vector3_set_x(v.ptr, RaylibC.Ray_get_direction_x(@ptr))
+      RaylibC.Vector3_set_y(v.ptr, RaylibC.Ray_get_direction_y(@ptr))
+      RaylibC.Vector3_set_z(v.ptr, RaylibC.Ray_get_direction_z(@ptr))
+      v
+    end
+    def direction=(v)
+      RaylibC.Ray_set_direction_x(@ptr, RaylibC.Vector3_get_x(v.ptr))
+      RaylibC.Ray_set_direction_y(@ptr, RaylibC.Vector3_get_y(v.ptr))
+      RaylibC.Ray_set_direction_z(@ptr, RaylibC.Vector3_get_z(v.ptr))
+    end
+  end
+
+  class RayCollision
+    attr_reader :ptr
+
+    def initialize(ptr = RaylibC.RayCollision_new) = @ptr = ptr
+    def self.wrap(ptr) = new(ptr)
+    def hit = RaylibC.RayCollision_get_hit(@ptr)
+    def hit=(v) RaylibC.RayCollision_set_hit(@ptr, v) end
+    def distance = RaylibC.RayCollision_get_distance(@ptr)
+    def distance=(v) RaylibC.RayCollision_set_distance(@ptr, v) end
+    def point
+      v = Vector3.new
+      RaylibC.Vector3_set_x(v.ptr, RaylibC.RayCollision_get_point_x(@ptr))
+      RaylibC.Vector3_set_y(v.ptr, RaylibC.RayCollision_get_point_y(@ptr))
+      RaylibC.Vector3_set_z(v.ptr, RaylibC.RayCollision_get_point_z(@ptr))
+      v
+    end
+    def point=(v)
+      RaylibC.RayCollision_set_point_x(@ptr, RaylibC.Vector3_get_x(v.ptr))
+      RaylibC.RayCollision_set_point_y(@ptr, RaylibC.Vector3_get_y(v.ptr))
+      RaylibC.RayCollision_set_point_z(@ptr, RaylibC.Vector3_get_z(v.ptr))
+    end
+    def normal
+      v = Vector3.new
+      RaylibC.Vector3_set_x(v.ptr, RaylibC.RayCollision_get_normal_x(@ptr))
+      RaylibC.Vector3_set_y(v.ptr, RaylibC.RayCollision_get_normal_y(@ptr))
+      RaylibC.Vector3_set_z(v.ptr, RaylibC.RayCollision_get_normal_z(@ptr))
+      v
+    end
+    def normal=(v)
+      RaylibC.RayCollision_set_normal_x(@ptr, RaylibC.Vector3_get_x(v.ptr))
+      RaylibC.RayCollision_set_normal_y(@ptr, RaylibC.Vector3_get_y(v.ptr))
+      RaylibC.RayCollision_set_normal_z(@ptr, RaylibC.Vector3_get_z(v.ptr))
+    end
+  end
+
+  class BoundingBox
+    attr_reader :ptr
+
+    def initialize(ptr = RaylibC.BoundingBox_new) = @ptr = ptr
+    def self.wrap(ptr) = new(ptr)
+    def min
+      v = Vector3.new
+      RaylibC.Vector3_set_x(v.ptr, RaylibC.BoundingBox_get_min_x(@ptr))
+      RaylibC.Vector3_set_y(v.ptr, RaylibC.BoundingBox_get_min_y(@ptr))
+      RaylibC.Vector3_set_z(v.ptr, RaylibC.BoundingBox_get_min_z(@ptr))
+      v
+    end
+    def min=(v)
+      RaylibC.BoundingBox_set_min_x(@ptr, RaylibC.Vector3_get_x(v.ptr))
+      RaylibC.BoundingBox_set_min_y(@ptr, RaylibC.Vector3_get_y(v.ptr))
+      RaylibC.BoundingBox_set_min_z(@ptr, RaylibC.Vector3_get_z(v.ptr))
+    end
+    def max
+      v = Vector3.new
+      RaylibC.Vector3_set_x(v.ptr, RaylibC.BoundingBox_get_max_x(@ptr))
+      RaylibC.Vector3_set_y(v.ptr, RaylibC.BoundingBox_get_max_y(@ptr))
+      RaylibC.Vector3_set_z(v.ptr, RaylibC.BoundingBox_get_max_z(@ptr))
+      v
+    end
+    def max=(v)
+      RaylibC.BoundingBox_set_max_x(@ptr, RaylibC.Vector3_get_x(v.ptr))
+      RaylibC.BoundingBox_set_max_y(@ptr, RaylibC.Vector3_get_y(v.ptr))
+      RaylibC.BoundingBox_set_max_z(@ptr, RaylibC.Vector3_get_z(v.ptr))
+    end
   end
 
   class Wave
@@ -1106,6 +1488,8 @@ module Raylib
   Quaternion = Vector4
   Texture2D = Texture
   TextureCubemap = Texture
+  RenderTexture2D = RenderTexture
+  Camera = Camera3D
 
   def InitWindow(a0, a1, a2) = RaylibC.c_InitWindow(a0, a1, a2)
   def CloseWindow() = RaylibC.c_CloseWindow()
@@ -1165,8 +1549,11 @@ module Raylib
   def ClearBackground(a0) = RaylibC.c_ClearBackground(a0.ptr)
   def BeginDrawing() = RaylibC.c_BeginDrawing()
   def EndDrawing() = RaylibC.c_EndDrawing()
+  def BeginMode2D(a0) = RaylibC.c_BeginMode2D(a0.ptr)
   def EndMode2D() = RaylibC.c_EndMode2D()
+  def BeginMode3D(a0) = RaylibC.c_BeginMode3D(a0.ptr)
   def EndMode3D() = RaylibC.c_EndMode3D()
+  def BeginTextureMode(a0) = RaylibC.c_BeginTextureMode(a0.ptr)
   def EndTextureMode() = RaylibC.c_EndTextureMode()
   def BeginShaderMode(a0) = RaylibC.c_BeginShaderMode(a0.ptr)
   def EndShaderMode() = RaylibC.c_EndShaderMode()
@@ -1185,6 +1572,14 @@ module Raylib
   def SetShaderValueMatrix(a0, a1, a2) = RaylibC.c_SetShaderValueMatrix(a0.ptr, a1, a2.ptr)
   def SetShaderValueTexture(a0, a1, a2) = RaylibC.c_SetShaderValueTexture(a0.ptr, a1, a2.ptr)
   def UnloadShader(a0) = RaylibC.c_UnloadShader(a0.ptr)
+  def GetScreenToWorldRay(a0, a1) = Ray.wrap(RaylibC.c_GetScreenToWorldRay(a0.ptr, a1.ptr))
+  def GetScreenToWorldRayEx(a0, a1, a2, a3) = Ray.wrap(RaylibC.c_GetScreenToWorldRayEx(a0.ptr, a1.ptr, a2, a3))
+  def GetWorldToScreen(a0, a1) = Vector2.wrap(RaylibC.c_GetWorldToScreen(a0.ptr, a1.ptr))
+  def GetWorldToScreenEx(a0, a1, a2, a3) = Vector2.wrap(RaylibC.c_GetWorldToScreenEx(a0.ptr, a1.ptr, a2, a3))
+  def GetWorldToScreen2D(a0, a1) = Vector2.wrap(RaylibC.c_GetWorldToScreen2D(a0.ptr, a1.ptr))
+  def GetScreenToWorld2D(a0, a1) = Vector2.wrap(RaylibC.c_GetScreenToWorld2D(a0.ptr, a1.ptr))
+  def GetCameraMatrix(a0) = Matrix.wrap(RaylibC.c_GetCameraMatrix(a0.ptr))
+  def GetCameraMatrix2D(a0) = Matrix.wrap(RaylibC.c_GetCameraMatrix2D(a0.ptr))
   def SetTargetFPS(a0) = RaylibC.c_SetTargetFPS(a0)
   def GetFrameTime() = RaylibC.c_GetFrameTime()
   def GetTime() = RaylibC.c_GetTime()
@@ -1407,6 +1802,7 @@ module Raylib
   def ImageFromImage(a0, a1) = Image.wrap(RaylibC.c_ImageFromImage(a0.ptr, a1.ptr))
   def ImageFromChannel(a0, a1) = Image.wrap(RaylibC.c_ImageFromChannel(a0.ptr, a1))
   def ImageText(a0, a1, a2) = Image.wrap(RaylibC.c_ImageText(a0, a1, a2.ptr))
+  def ImageTextEx(a0, a1, a2, a3, a4) = Image.wrap(RaylibC.c_ImageTextEx(a0.ptr, a1, a2, a3, a4.ptr))
   def ImageFormat(a0, a1) = RaylibC.c_ImageFormat(a0, a1)
   def ImageToPOT(a0, a1) = RaylibC.c_ImageToPOT(a0, a1.ptr)
   def ImageCrop(a0, a1) = RaylibC.c_ImageCrop(a0, a1.ptr)
@@ -1467,11 +1863,17 @@ module Raylib
   def ImageDrawImageRec(a0, a1, a2, a3, a4) = RaylibC.c_ImageDrawImageRec(a0, a1.ptr, a2.ptr, a3.ptr, a4.ptr)
   def ImageDrawImagePro(a0, a1, a2, a3, a4, a5, a6) = RaylibC.c_ImageDrawImagePro(a0, a1.ptr, a2.ptr, a3.ptr, a4.ptr, a5, a6.ptr)
   def ImageDrawText(a0, a1, a2, a3, a4, a5) = RaylibC.c_ImageDrawText(a0, a1, a2, a3, a4, a5.ptr)
+  def ImageDrawTextEx(a0, a1, a2, a3, a4, a5, a6) = RaylibC.c_ImageDrawTextEx(a0, a1.ptr, a2, a3.ptr, a4, a5, a6.ptr)
+  def ImageDrawTextPro(a0, a1, a2, a3, a4, a5, a6, a7, a8) = RaylibC.c_ImageDrawTextPro(a0, a1.ptr, a2, a3.ptr, a4.ptr, a5, a6, a7, a8.ptr)
   def LoadTexture(a0) = Texture2D.wrap(RaylibC.c_LoadTexture(a0))
   def LoadTextureFromImage(a0) = Texture2D.wrap(RaylibC.c_LoadTextureFromImage(a0.ptr))
   def LoadTextureCubemap(a0, a1) = TextureCubemap.wrap(RaylibC.c_LoadTextureCubemap(a0.ptr, a1))
+  def LoadRenderTexture(a0, a1) = RenderTexture2D.wrap(RaylibC.c_LoadRenderTexture(a0, a1))
+  def LoadRenderTextureEx(a0, a1, a2) = RenderTexture2D.wrap(RaylibC.c_LoadRenderTextureEx(a0, a1, a2))
   def IsTextureValid(a0) = RaylibC.c_IsTextureValid(a0.ptr)
   def UnloadTexture(a0) = RaylibC.c_UnloadTexture(a0.ptr)
+  def IsRenderTextureValid(a0) = RaylibC.c_IsRenderTextureValid(a0.ptr)
+  def UnloadRenderTexture(a0) = RaylibC.c_UnloadRenderTexture(a0.ptr)
   def UpdateTexture(a0, a1) = RaylibC.c_UpdateTexture(a0.ptr, a1)
   def UpdateTextureRec(a0, a1, a2) = RaylibC.c_UpdateTextureRec(a0.ptr, a1.ptr, a2)
   def GenTextureMipmaps(a0) = RaylibC.c_GenTextureMipmaps(a0)
@@ -1482,6 +1884,7 @@ module Raylib
   def DrawTextureEx(a0, a1, a2, a3, a4) = RaylibC.c_DrawTextureEx(a0.ptr, a1.ptr, a2, a3, a4.ptr)
   def DrawTextureRec(a0, a1, a2, a3) = RaylibC.c_DrawTextureRec(a0.ptr, a1.ptr, a2.ptr, a3.ptr)
   def DrawTexturePro(a0, a1, a2, a3, a4, a5) = RaylibC.c_DrawTexturePro(a0.ptr, a1.ptr, a2.ptr, a3.ptr, a4, a5.ptr)
+  def DrawTextureNPatch(a0, a1, a2, a3, a4, a5) = RaylibC.c_DrawTextureNPatch(a0.ptr, a1.ptr, a2.ptr, a3.ptr, a4, a5.ptr)
   def ColorIsEqual(a0, a1) = RaylibC.c_ColorIsEqual(a0.ptr, a1.ptr)
   def Fade(a0, a1) = Color.wrap(RaylibC.c_Fade(a0.ptr, a1))
   def ColorToInt(a0) = RaylibC.c_ColorToInt(a0.ptr)
@@ -1499,13 +1902,29 @@ module Raylib
   def GetPixelColor(a0, a1) = Color.wrap(RaylibC.c_GetPixelColor(a0, a1))
   def SetPixelColor(a0, a1, a2) = RaylibC.c_SetPixelColor(a0, a1.ptr, a2)
   def GetPixelDataSize(a0, a1, a2) = RaylibC.c_GetPixelDataSize(a0, a1, a2)
+  def GetFontDefault() = Font.wrap(RaylibC.c_GetFontDefault())
+  def LoadFont(a0) = Font.wrap(RaylibC.c_LoadFont(a0))
+  def LoadFontEx(a0, a1, a2, a3) = Font.wrap(RaylibC.c_LoadFontEx(a0, a1, a2, a3))
+  def LoadFontFromImage(a0, a1, a2) = Font.wrap(RaylibC.c_LoadFontFromImage(a0.ptr, a1.ptr, a2))
+  def LoadFontFromMemory(a0, a1, a2, a3, a4, a5) = Font.wrap(RaylibC.c_LoadFontFromMemory(a0, a1, a2, a3, a4, a5))
+  def IsFontValid(a0) = RaylibC.c_IsFontValid(a0.ptr)
   def LoadFontData(a0, a1, a2, a3, a4, a5, a6) = RaylibC.c_LoadFontData(a0, a1, a2, a3, a4, a5, a6)
   def GenImageFontAtlas(a0, a1, a2, a3, a4, a5) = Image.wrap(RaylibC.c_GenImageFontAtlas(a0, a1, a2, a3, a4, a5))
   def UnloadFontData(a0, a1) = RaylibC.c_UnloadFontData(a0, a1)
+  def UnloadFont(a0) = RaylibC.c_UnloadFont(a0.ptr)
+  def ExportFontAsCode(a0, a1) = RaylibC.c_ExportFontAsCode(a0.ptr, a1)
   def DrawFPS(a0, a1) = RaylibC.c_DrawFPS(a0, a1)
   def DrawText(a0, a1, a2, a3, a4) = RaylibC.c_DrawText(a0, a1, a2, a3, a4.ptr)
+  def DrawTextEx(a0, a1, a2, a3, a4, a5) = RaylibC.c_DrawTextEx(a0.ptr, a1, a2.ptr, a3, a4, a5.ptr)
+  def DrawTextPro(a0, a1, a2, a3, a4, a5, a6, a7) = RaylibC.c_DrawTextPro(a0.ptr, a1, a2.ptr, a3.ptr, a4, a5, a6, a7.ptr)
+  def DrawTextCodepoint(a0, a1, a2, a3, a4) = RaylibC.c_DrawTextCodepoint(a0.ptr, a1, a2.ptr, a3, a4.ptr)
+  def DrawTextCodepoints(a0, a1, a2, a3, a4, a5, a6) = RaylibC.c_DrawTextCodepoints(a0.ptr, a1, a2, a3.ptr, a4, a5, a6.ptr)
   def SetTextLineSpacing(a0) = RaylibC.c_SetTextLineSpacing(a0)
   def MeasureText(a0, a1) = RaylibC.c_MeasureText(a0, a1)
+  def MeasureTextEx(a0, a1, a2, a3) = Vector2.wrap(RaylibC.c_MeasureTextEx(a0.ptr, a1, a2, a3))
+  def MeasureTextCodepoints(a0, a1, a2, a3, a4) = Vector2.wrap(RaylibC.c_MeasureTextCodepoints(a0.ptr, a1, a2, a3, a4))
+  def GetGlyphIndex(a0, a1) = RaylibC.c_GetGlyphIndex(a0.ptr, a1)
+  def GetGlyphAtlasRec(a0, a1) = Rectangle.wrap(RaylibC.c_GetGlyphAtlasRec(a0.ptr, a1))
   def LoadUTF8(a0, a1) = RaylibC.c_LoadUTF8(a0, a1)
   def UnloadUTF8(a0) = RaylibC.c_UnloadUTF8(a0)
   def LoadCodepoints(a0, a1) = RaylibC.c_LoadCodepoints(a0, a1)
@@ -1559,10 +1978,16 @@ module Raylib
   def DrawCapsule(a0, a1, a2, a3, a4, a5) = RaylibC.c_DrawCapsule(a0.ptr, a1.ptr, a2, a3, a4, a5.ptr)
   def DrawCapsuleWires(a0, a1, a2, a3, a4, a5) = RaylibC.c_DrawCapsuleWires(a0.ptr, a1.ptr, a2, a3, a4, a5.ptr)
   def DrawPlane(a0, a1, a2) = RaylibC.c_DrawPlane(a0.ptr, a1.ptr, a2.ptr)
+  def DrawRay(a0, a1) = RaylibC.c_DrawRay(a0.ptr, a1.ptr)
   def DrawGrid(a0, a1) = RaylibC.c_DrawGrid(a0, a1)
+  def DrawBoundingBox(a0, a1) = RaylibC.c_DrawBoundingBox(a0.ptr, a1.ptr)
+  def DrawBillboard(a0, a1, a2, a3, a4) = RaylibC.c_DrawBillboard(a0.ptr, a1.ptr, a2.ptr, a3, a4.ptr)
+  def DrawBillboardRec(a0, a1, a2, a3, a4, a5) = RaylibC.c_DrawBillboardRec(a0.ptr, a1.ptr, a2.ptr, a3.ptr, a4.ptr, a5.ptr)
+  def DrawBillboardPro(a0, a1, a2, a3, a4, a5, a6, a7, a8) = RaylibC.c_DrawBillboardPro(a0.ptr, a1.ptr, a2.ptr, a3.ptr, a4.ptr, a5.ptr, a6.ptr, a7, a8.ptr)
   def UploadMesh(a0, a1) = RaylibC.c_UploadMesh(a0, a1)
   def UpdateMeshBuffer(a0, a1, a2, a3, a4) = RaylibC.c_UpdateMeshBuffer(a0.ptr, a1, a2, a3, a4)
   def UnloadMesh(a0) = RaylibC.c_UnloadMesh(a0.ptr)
+  def GetMeshBoundingBox(a0) = BoundingBox.wrap(RaylibC.c_GetMeshBoundingBox(a0.ptr))
   def GenMeshTangents(a0) = RaylibC.c_GenMeshTangents(a0)
   def ExportMesh(a0, a1) = RaylibC.c_ExportMesh(a0.ptr, a1)
   def ExportMeshAsCode(a0, a1) = RaylibC.c_ExportMeshAsCode(a0.ptr, a1)
@@ -1583,6 +2008,13 @@ module Raylib
   def LoadModelAnimations(a0, a1) = RaylibC.c_LoadModelAnimations(a0, a1)
   def UnloadModelAnimations(a0, a1) = RaylibC.c_UnloadModelAnimations(a0, a1)
   def CheckCollisionSpheres(a0, a1, a2, a3) = RaylibC.c_CheckCollisionSpheres(a0.ptr, a1, a2.ptr, a3)
+  def CheckCollisionBoxes(a0, a1) = RaylibC.c_CheckCollisionBoxes(a0.ptr, a1.ptr)
+  def CheckCollisionBoxSphere(a0, a1, a2) = RaylibC.c_CheckCollisionBoxSphere(a0.ptr, a1.ptr, a2)
+  def GetRayCollisionSphere(a0, a1, a2) = RayCollision.wrap(RaylibC.c_GetRayCollisionSphere(a0.ptr, a1.ptr, a2))
+  def GetRayCollisionBox(a0, a1) = RayCollision.wrap(RaylibC.c_GetRayCollisionBox(a0.ptr, a1.ptr))
+  def GetRayCollisionMesh(a0, a1, a2) = RayCollision.wrap(RaylibC.c_GetRayCollisionMesh(a0.ptr, a1.ptr, a2.ptr))
+  def GetRayCollisionTriangle(a0, a1, a2, a3) = RayCollision.wrap(RaylibC.c_GetRayCollisionTriangle(a0.ptr, a1.ptr, a2.ptr, a3.ptr))
+  def GetRayCollisionQuad(a0, a1, a2, a3, a4) = RayCollision.wrap(RaylibC.c_GetRayCollisionQuad(a0.ptr, a1.ptr, a2.ptr, a3.ptr, a4.ptr))
   def InitAudioDevice() = RaylibC.c_InitAudioDevice()
   def CloseAudioDevice() = RaylibC.c_CloseAudioDevice()
   def IsAudioDeviceReady() = RaylibC.c_IsAudioDeviceReady()
@@ -1616,40 +2048,20 @@ module Raylib
 end
 
 # Left out:
-#   struct RenderTexture: field texture is Texture
-#   struct NPatchInfo: field source is Rectangle
-#   struct GlyphInfo: field image is Image
-#   struct Font: field texture is Texture2D
-#   struct Camera3D: field position is Vector3
-#   struct Camera2D: field offset is Vector2
-#   struct MaterialMap: field texture is Texture2D
-#   struct Material: field shader is Shader
-#   struct Transform: field translation is Vector3
+#   struct GlyphInfo: field image is Image, not all 4-byte fields
+#   struct MaterialMap: field color is Color, not all 4-byte fields
+#   struct Material: field shader is Shader, not all 4-byte fields
 #   struct BoneInfo: field name is an array
-#   struct Model: field transform is Matrix
+#   struct Model: field skeleton is ModelSkeleton, not all 4-byte fields
 #   struct ModelAnimation: field name is an array
-#   struct Ray: field position is Vector3
-#   struct RayCollision: field point is Vector3
-#   struct BoundingBox: field min is Vector3
-#   struct Sound: field stream is AudioStream
-#   struct Music: field stream is AudioStream
+#   struct Sound: field stream is AudioStream, not all 4-byte fields
+#   struct Music: field stream is AudioStream, not all 4-byte fields
 #   struct VrDeviceInfo: field lensDistortionValues is an array
 #   struct VrStereoConfig: field projection is an array
 #   struct AutomationEvent: field params is an array
-#   BeginMode2D: Camera2D (field offset is Vector2)
-#   BeginMode3D: Camera3D (field position is Vector3)
-#   BeginTextureMode: RenderTexture2D (unknown)
 #   BeginVrStereoMode: VrStereoConfig (field projection is an array)
 #   LoadVrStereoConfig: VrDeviceInfo (field lensDistortionValues is an array)
 #   UnloadVrStereoConfig: VrStereoConfig (field projection is an array)
-#   GetScreenToWorldRay: Camera (unknown)
-#   GetScreenToWorldRayEx: Camera (unknown)
-#   GetWorldToScreen: Camera (unknown)
-#   GetWorldToScreenEx: Camera (unknown)
-#   GetWorldToScreen2D: Camera2D (field offset is Vector2)
-#   GetScreenToWorld2D: Camera2D (field offset is Vector2)
-#   GetCameraMatrix: Camera (unknown)
-#   GetCameraMatrix2D: Camera2D (field offset is Vector2)
 #   TraceLog: variadic
 #   SetTraceLogCallback: :TraceLogCallback (a callback or unknown type)
 #   SetLoadFileDataCallback: :LoadFileDataCallback (a callback or unknown type)
@@ -1657,93 +2069,56 @@ end
 #   SetLoadFileTextCallback: :LoadFileTextCallback (a callback or unknown type)
 #   SetSaveFileTextCallback: :SaveFileTextCallback (a callback or unknown type)
 #   PlayAutomationEvent: AutomationEvent (field params is an array)
-#   ImageTextEx: Font (field texture is Texture2D)
-#   ImageDrawTextEx: Font (field texture is Texture2D)
-#   ImageDrawTextPro: Font (field texture is Texture2D)
-#   LoadRenderTexture: RenderTexture2D (unknown)
-#   LoadRenderTextureEx: RenderTexture2D (unknown)
-#   IsRenderTextureValid: RenderTexture2D (unknown)
-#   UnloadRenderTexture: RenderTexture2D (unknown)
-#   DrawTextureNPatch: NPatchInfo (field source is Rectangle)
-#   GetFontDefault: Font (field texture is Texture2D)
-#   LoadFont: Font (field texture is Texture2D)
-#   LoadFontEx: Font (field texture is Texture2D)
-#   LoadFontFromImage: Font (field texture is Texture2D)
-#   LoadFontFromMemory: Font (field texture is Texture2D)
-#   IsFontValid: Font (field texture is Texture2D)
-#   UnloadFont: Font (field texture is Texture2D)
-#   ExportFontAsCode: Font (field texture is Texture2D)
-#   DrawTextEx: Font (field texture is Texture2D)
-#   DrawTextPro: Font (field texture is Texture2D)
-#   DrawTextCodepoint: Font (field texture is Texture2D)
-#   DrawTextCodepoints: Font (field texture is Texture2D)
-#   MeasureTextEx: Font (field texture is Texture2D)
-#   MeasureTextCodepoints: Font (field texture is Texture2D)
-#   GetGlyphIndex: Font (field texture is Texture2D)
-#   GetGlyphInfo: Font (field texture is Texture2D)
-#   GetGlyphAtlasRec: Font (field texture is Texture2D)
+#   GetGlyphInfo: GlyphInfo (field image is Image, not all 4-byte fields)
 #   TextFormat: variadic
-#   DrawRay: Ray (field position is Vector3)
-#   LoadModel: Model (field transform is Matrix)
-#   LoadModelFromMesh: Model (field transform is Matrix)
-#   IsModelValid: Model (field transform is Matrix)
-#   UnloadModel: Model (field transform is Matrix)
-#   GetModelBoundingBox: Model (field transform is Matrix)
-#   DrawModel: Model (field transform is Matrix)
-#   DrawModelEx: Model (field transform is Matrix)
-#   DrawModelWires: Model (field transform is Matrix)
-#   DrawModelWiresEx: Model (field transform is Matrix)
-#   DrawBoundingBox: BoundingBox (field min is Vector3)
-#   DrawBillboard: Camera (unknown)
-#   DrawBillboardRec: Camera (unknown)
-#   DrawBillboardPro: Camera (unknown)
-#   DrawMesh: Material (field shader is Shader)
-#   DrawMeshInstanced: Material (field shader is Shader)
-#   GetMeshBoundingBox: BoundingBox (field min is Vector3)
-#   LoadMaterialDefault: Material (field shader is Shader)
-#   IsMaterialValid: Material (field shader is Shader)
-#   UnloadMaterial: Material (field shader is Shader)
-#   UpdateModelAnimation: Model (field transform is Matrix)
-#   UpdateModelAnimationEx: Model (field transform is Matrix)
-#   IsModelAnimationValid: Model (field transform is Matrix)
-#   CheckCollisionBoxes: BoundingBox (field min is Vector3)
-#   CheckCollisionBoxSphere: BoundingBox (field min is Vector3)
-#   GetRayCollisionSphere: Ray (field position is Vector3)
-#   GetRayCollisionBox: Ray (field position is Vector3)
-#   GetRayCollisionMesh: Ray (field position is Vector3)
-#   GetRayCollisionTriangle: Ray (field position is Vector3)
-#   GetRayCollisionQuad: Ray (field position is Vector3)
-#   LoadSound: Sound (field stream is AudioStream)
-#   LoadSoundFromWave: Sound (field stream is AudioStream)
-#   LoadSoundAlias: Sound (field stream is AudioStream)
-#   IsSoundValid: Sound (field stream is AudioStream)
-#   UpdateSound: Sound (field stream is AudioStream)
-#   UnloadSound: Sound (field stream is AudioStream)
-#   UnloadSoundAlias: Sound (field stream is AudioStream)
-#   PlaySound: Sound (field stream is AudioStream)
-#   StopSound: Sound (field stream is AudioStream)
-#   PauseSound: Sound (field stream is AudioStream)
-#   ResumeSound: Sound (field stream is AudioStream)
-#   IsSoundPlaying: Sound (field stream is AudioStream)
-#   SetSoundVolume: Sound (field stream is AudioStream)
-#   SetSoundPitch: Sound (field stream is AudioStream)
-#   SetSoundPan: Sound (field stream is AudioStream)
-#   LoadMusicStream: Music (field stream is AudioStream)
-#   LoadMusicStreamFromMemory: Music (field stream is AudioStream)
-#   IsMusicValid: Music (field stream is AudioStream)
-#   UnloadMusicStream: Music (field stream is AudioStream)
-#   PlayMusicStream: Music (field stream is AudioStream)
-#   IsMusicStreamPlaying: Music (field stream is AudioStream)
-#   UpdateMusicStream: Music (field stream is AudioStream)
-#   StopMusicStream: Music (field stream is AudioStream)
-#   PauseMusicStream: Music (field stream is AudioStream)
-#   ResumeMusicStream: Music (field stream is AudioStream)
-#   SeekMusicStream: Music (field stream is AudioStream)
-#   SetMusicVolume: Music (field stream is AudioStream)
-#   SetMusicPitch: Music (field stream is AudioStream)
-#   SetMusicPan: Music (field stream is AudioStream)
-#   GetMusicTimeLength: Music (field stream is AudioStream)
-#   GetMusicTimePlayed: Music (field stream is AudioStream)
+#   LoadModel: Model (field skeleton is ModelSkeleton, not all 4-byte fields)
+#   LoadModelFromMesh: Model (field skeleton is ModelSkeleton, not all 4-byte fields)
+#   IsModelValid: Model (field skeleton is ModelSkeleton, not all 4-byte fields)
+#   UnloadModel: Model (field skeleton is ModelSkeleton, not all 4-byte fields)
+#   GetModelBoundingBox: Model (field skeleton is ModelSkeleton, not all 4-byte fields)
+#   DrawModel: Model (field skeleton is ModelSkeleton, not all 4-byte fields)
+#   DrawModelEx: Model (field skeleton is ModelSkeleton, not all 4-byte fields)
+#   DrawModelWires: Model (field skeleton is ModelSkeleton, not all 4-byte fields)
+#   DrawModelWiresEx: Model (field skeleton is ModelSkeleton, not all 4-byte fields)
+#   DrawMesh: Material (field shader is Shader, not all 4-byte fields)
+#   DrawMeshInstanced: Material (field shader is Shader, not all 4-byte fields)
+#   LoadMaterialDefault: Material (field shader is Shader, not all 4-byte fields)
+#   IsMaterialValid: Material (field shader is Shader, not all 4-byte fields)
+#   UnloadMaterial: Material (field shader is Shader, not all 4-byte fields)
+#   UpdateModelAnimation: Model (field skeleton is ModelSkeleton, not all 4-byte fields)
+#   UpdateModelAnimationEx: Model (field skeleton is ModelSkeleton, not all 4-byte fields)
+#   IsModelAnimationValid: Model (field skeleton is ModelSkeleton, not all 4-byte fields)
+#   LoadSound: Sound (field stream is AudioStream, not all 4-byte fields)
+#   LoadSoundFromWave: Sound (field stream is AudioStream, not all 4-byte fields)
+#   LoadSoundAlias: Sound (field stream is AudioStream, not all 4-byte fields)
+#   IsSoundValid: Sound (field stream is AudioStream, not all 4-byte fields)
+#   UpdateSound: Sound (field stream is AudioStream, not all 4-byte fields)
+#   UnloadSound: Sound (field stream is AudioStream, not all 4-byte fields)
+#   UnloadSoundAlias: Sound (field stream is AudioStream, not all 4-byte fields)
+#   PlaySound: Sound (field stream is AudioStream, not all 4-byte fields)
+#   StopSound: Sound (field stream is AudioStream, not all 4-byte fields)
+#   PauseSound: Sound (field stream is AudioStream, not all 4-byte fields)
+#   ResumeSound: Sound (field stream is AudioStream, not all 4-byte fields)
+#   IsSoundPlaying: Sound (field stream is AudioStream, not all 4-byte fields)
+#   SetSoundVolume: Sound (field stream is AudioStream, not all 4-byte fields)
+#   SetSoundPitch: Sound (field stream is AudioStream, not all 4-byte fields)
+#   SetSoundPan: Sound (field stream is AudioStream, not all 4-byte fields)
+#   LoadMusicStream: Music (field stream is AudioStream, not all 4-byte fields)
+#   LoadMusicStreamFromMemory: Music (field stream is AudioStream, not all 4-byte fields)
+#   IsMusicValid: Music (field stream is AudioStream, not all 4-byte fields)
+#   UnloadMusicStream: Music (field stream is AudioStream, not all 4-byte fields)
+#   PlayMusicStream: Music (field stream is AudioStream, not all 4-byte fields)
+#   IsMusicStreamPlaying: Music (field stream is AudioStream, not all 4-byte fields)
+#   UpdateMusicStream: Music (field stream is AudioStream, not all 4-byte fields)
+#   StopMusicStream: Music (field stream is AudioStream, not all 4-byte fields)
+#   PauseMusicStream: Music (field stream is AudioStream, not all 4-byte fields)
+#   ResumeMusicStream: Music (field stream is AudioStream, not all 4-byte fields)
+#   SeekMusicStream: Music (field stream is AudioStream, not all 4-byte fields)
+#   SetMusicVolume: Music (field stream is AudioStream, not all 4-byte fields)
+#   SetMusicPitch: Music (field stream is AudioStream, not all 4-byte fields)
+#   SetMusicPan: Music (field stream is AudioStream, not all 4-byte fields)
+#   GetMusicTimeLength: Music (field stream is AudioStream, not all 4-byte fields)
+#   GetMusicTimePlayed: Music (field stream is AudioStream, not all 4-byte fields)
 #   SetAudioStreamCallback: :AudioCallback (a callback or unknown type)
 #   AttachAudioStreamProcessor: :AudioCallback (a callback or unknown type)
 #   DetachAudioStreamProcessor: :AudioCallback (a callback or unknown type)

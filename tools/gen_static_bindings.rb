@@ -11,9 +11,12 @@
 # pointer of an `ffi_struct` (Name.new, #ptr, field readers and writers);
 # its attach_function entries become an `ffi_func` in RaylibC plus a wrapper
 # in Raylib that passes a struct argument's pointer and wraps a struct answer.
-# Left out, with the reason in the output: structs with nested-struct or
-# array fields (Camera2D, Matrix, ...) and the functions taking or answering
-# them, callbacks, and variadic functions.
+# A struct field inside a struct is flattened when that is layout-safe (see
+# below); reading it answers a copy, so `cam.position = v` works and
+# `cam.position.x = 1` does not. Left out, with the reason in the output:
+# structs with array fields or with a struct field holding pointers (Sound,
+# Music, Material, ...) and the functions taking or answering them,
+# callbacks, and variadic functions.
 
 SRC = File.expand_path('../vendor/raylib-bindings/lib/raylib_main.rb', __dir__)
 OUT = File.expand_path('../lib/raylib_static.rb', __dir__)
@@ -38,22 +41,42 @@ end
 # constants: enum values and defines, `NAME = <literal>` at module level
 consts = src.scan(/^  ([A-Z][A-Z0-9_]*) = (-?\d+|0x\h+|"[^"]*")\s*(?:#.*)?$/)
 
-# structs: class Name < FFI::Struct ... layout( :field, :type, ... )
-structs = {}
+# struct aliases: `Texture2D = Texture`, also usable as field types
+alias_of = src.scan(/^  (\w+) = ([A-Z]\w+)\s*$/).to_h
+
+# structs: class Name < FFI::Struct ... layout( :field, :type, ... ). A field
+# may be another struct whose fields are all 4 bytes wide, down to the last
+# one (Camera3D's Vector3s, RenderTexture's Textures): it is declared
+# flattened, `position_x` and so on, which is the same memory layout on every
+# ABI -- no padding inside or after it -- since spinel's ffi_struct takes only
+# scalar fields.
+FOUR = %i[int uint32 float].freeze
+structs = {}      # name => [[field, scalar]] or [[field, :struct, Type]]
+leaves = {}       # name => [[flat_name, scalar]], what ffi_struct declares
 skipped_structs = {}
 src.scan(/^  class (\w+) < FFI::(?:Struct|Union)\n\s*layout\((.*?)\n\s*\)/m) do |name, body|
   lines = body.lines.map(&:strip).reject { |l| l.empty? || l.start_with?('#') }
   fields = body.scan(/^\s*:(\w+),\s*([^,#\n\[]+?),?\s*(?:#.*)?$/).map { |f, t| [f, t.strip] }
-  bad = fields.find { |_, t| !SCALAR.key?(resolve(t, typedefs)) }
+  bad = nil
+  spec = fields.map do |f, t|
+    r = resolve(t, typedefs)
+    base = alias_of.fetch(t, t)
+    if SCALAR.key?(r) then [f, SCALAR[r]]
+    elsif leaves.key?(base) && leaves[base].all? { |_, s| FOUR.include?(s) } then [f, :struct, base]
+    else
+      bad ||= [f, leaves.key?(base) ? "#{t}, not all 4-byte fields" : t]
+      nil
+    end
+  end
   bad ||= [lines.find { |l| l.include?('[') }[/:(\w+)/, 1], 'an array'] if fields.size != lines.size
   if bad || src.include?("class #{name} < FFI::Union")
     skipped_structs[name] = bad ? "field #{bad[0]} is #{bad[1]}" : 'a union'
   else
-    structs[name] = fields.map { |f, t| [f, SCALAR[resolve(t, typedefs)]] }
+    structs[name] = spec
+    leaves[name] = spec.flat_map { |f, s, t| s == :struct ? leaves[t].map { |lf, ls| ["#{f}_#{lf}", ls] } : [[f, s]] }
   end
 end
-# struct aliases: `Texture2D = Texture`
-aliases = src.scan(/^  (\w+) = (\w+)\s*$/).select { |a, b| structs.key?(b) || skipped_structs.key?(b) }
+aliases = alias_of.select { |a, b| structs.key?(b) || skipped_structs.key?(b) }.to_a
 aliases.each { |a, b| structs[a] = structs[b] if structs.key?(b) }
 
 # functions: the attach entries, with the C types from their @param comments
@@ -101,7 +124,7 @@ out << <<~RUBY
 
 RUBY
 (structs.keys - aliases.map(&:first)).each do |name|
-  fields = structs[name].map { |f, t| "[:#{f}, :#{t}]" }.join(', ')
+  fields = leaves[name].map { |f, t| "[:#{f}, :#{t}]" }.join(', ')
   out << "  ffi_struct :#{name}, [#{fields}]\n"
 end
 out << "\n"
@@ -118,9 +141,20 @@ out << "\n"
   out << "    attr_reader :ptr\n\n"
   out << "    def initialize(ptr = RaylibC.#{name}_new) = @ptr = ptr\n"
   out << "    def self.wrap(ptr) = new(ptr)\n"
-  structs[name].each do |f, _|
-    out << "    def #{f} = RaylibC.#{name}_get_#{f}(@ptr)\n"
-    out << "    def #{f}=(v) RaylibC.#{name}_set_#{f}(@ptr, v) end\n"
+  structs[name].each do |f, s, t|
+    if s == :struct
+      # a flattened struct field reads as a copy and is written field by field
+      sub = leaves[t].map { |lf, _| [lf, "#{f}_#{lf}"] }
+      out << "    def #{f}\n      v = #{t}.new\n"
+      sub.each { |lf, flat| out << "      RaylibC.#{t}_set_#{lf}(v.ptr, RaylibC.#{name}_get_#{flat}(@ptr))\n" }
+      out << "      v\n    end\n"
+      out << "    def #{f}=(v)\n"
+      sub.each { |lf, flat| out << "      RaylibC.#{name}_set_#{flat}(@ptr, RaylibC.#{t}_get_#{lf}(v.ptr))\n" }
+      out << "    end\n"
+    else
+      out << "    def #{f} = RaylibC.#{name}_get_#{f}(@ptr)\n"
+      out << "    def #{f}=(v) RaylibC.#{name}_set_#{f}(@ptr, v) end\n"
+    end
   end
   out << "  end\n\n"
 end

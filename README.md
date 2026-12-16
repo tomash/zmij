@@ -50,8 +50,9 @@ elsewhere.
 
 The bindings' Ruby sources are vendored in
 [`vendor/raylib-bindings`](vendor/raylib-bindings) (zlib license, kept with
-them), taken from upstream `main`. `tools/update-bindings.sh` refreshes them. The prebuilt libraries that
-repository ships are not included; the system raylib is used.
+them), taken from upstream `main`. `tools/update-bindings.sh` refreshes them.
+The prebuilt libraries that repository ships are not included; the system
+raylib is used.
 
 ### CRuby
 

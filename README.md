@@ -7,9 +7,11 @@ the same source.
 
 *Żmij* is a many-headed dragon of Slavic folklore: one body, more than one head.
 
-| coins | breakout | snake | rocks | cavern | maze |
-|---|---|---|---|---|---|
-| ![coins](shots/coins.png) | ![breakout](shots/breakout.png) | ![snake](shots/snake.png) | ![rocks](shots/rocks.png) | ![cavern](shots/cavern.png) | ![maze](shots/maze.png) |
+| coins | breakout | snake | rocks |
+|---|---|---|---|
+| ![coins](shots/coins.png) | ![breakout](shots/breakout.png) | ![snake](shots/snake.png) | ![rocks](shots/rocks.png) |
+| **cavern** | **maze** | **sand** | |
+| ![cavern](shots/cavern.png) | ![maze](shots/maze.png) | ![sand](shots/sand.png) | |
 
 ## How it works
 
@@ -117,10 +119,30 @@ silent in the browser.
 | [rocks](games/rocks.rb) | left/right turn, up thrusts, SPACE fires; big rocks split in two |
 | [cavern](games/cavern.rb) | SPACE or a click flaps; keeps your best score in `.cavern-best` |
 | [maze](games/maze.rb) | up/down (or W/S) walk, left/right (or A/D) turn; find the gold light |
+| [sand](games/sand.rb) | left mouse pours, right erases; 1 sand, 2 water, 3 stone, C clears |
 
 ENTER restarts after a round. Passing a frame count (`ruby games/snake.rb 90`
 or `./build/snake 90`) runs that many frames, saves `shots/<game>.png` and
 exits. `make shots` does that for every game on both runtimes.
+
+### How much faster
+
+`sand` steps every grain in plain Ruby, so it shows the difference best.
+`ruby games/sand.rb 1200 bench` (or `./build/sand 1200 bench`) starts with
+the box two thirds full, runs 1200 frames uncapped and prints the time per
+frame. On a Ryzen 7 8845HS (Radeon 780M) (`vblank_mode=0`, so the frame
+rate is not tied to the display), with about 15,500 grains:
+
+| | fps | step | draw |
+|---|---|---|---|
+| CRuby 3.3 (no YJIT) | 57 | 11.1 ms | 6.3 ms |
+| Spinel | 174 | 0.20 ms | 5.5 ms |
+| Spinel, static bindings | 810 | 0.16 ms | 1.1 ms |
+
+The simulation step is about 60 times faster compiled. Drawing is a few
+thousand `DrawRectangle` calls a frame, so it mostly measures the cost of
+calling raylib: Spinel's run-time `ffi` layer costs about as much per call as
+CRuby's `ffi` gem, while the static bindings call raylib directly.
 
 ## Writing a game that works on both
 

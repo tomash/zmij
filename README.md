@@ -135,14 +135,16 @@ rate is not tied to the display), with about 15,500 grains:
 
 | | fps | step | draw |
 |---|---|---|---|
-| CRuby 3.3 (no YJIT) | 57 | 11.1 ms | 6.3 ms |
+| CRuby 4.0 | 64 | 9.5 ms | 6.0 ms |
+| CRuby 4.0 `--yjit` | 158 | 3.3 ms | 3.0 ms |
 | Spinel | 174 | 0.20 ms | 5.5 ms |
 | Spinel, static bindings | 810 | 0.16 ms | 1.1 ms |
 
-The simulation step is about 60 times faster compiled. Drawing is a few
+The simulation step is about 50 times faster compiled than on plain CRuby,
+and 20 times faster than with YJIT (which Ruby 4.0 ships but leaves off). Drawing is a few
 thousand `DrawRectangle` calls a frame, so it mostly measures the cost of
 calling raylib: Spinel's run-time `ffi` layer costs about as much per call as
-CRuby's `ffi` gem, while the static bindings call raylib directly.
+CRuby's `ffi` gem without YJIT, while the static bindings call raylib directly.
 
 ## Writing a game that works on both
 

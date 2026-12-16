@@ -7,9 +7,9 @@ the same source.
 
 *Żmij* is a many-headed dragon of Slavic folklore: one body, more than one head.
 
-| coins | breakout | snake | rocks | cavern |
-|---|---|---|---|---|
-| ![coins](shots/coins.png) | ![breakout](shots/breakout.png) | ![snake](shots/snake.png) | ![rocks](shots/rocks.png) | ![cavern](shots/cavern.png) |
+| coins | breakout | snake | rocks | cavern | maze |
+|---|---|---|---|---|---|
+| ![coins](shots/coins.png) | ![breakout](shots/breakout.png) | ![snake](shots/snake.png) | ![rocks](shots/rocks.png) | ![cavern](shots/cavern.png) | ![maze](shots/maze.png) |
 
 ## How it works
 
@@ -97,9 +97,14 @@ instead: the same `Raylib` API, generated from raylib-bindings by
 statically linked `ffi_func` / `ffi_struct` declarations. `lib/zmij.rb` picks it
 when Spinel is given `-D ZMIJ_STATIC`, so the game source does not change.
 `make static GAME=x` uses it for a native build too: it compiles in seconds
-rather than minutes, into a 600 KB binary. A few parts of raylib are not in it
-yet (structs that nest other structs, such as `Camera2D` and `Font`, and the
-functions that take them); the generated file lists them at the end.
+rather than minutes, into a 600 KB binary. A struct inside a struct
+(`Camera3D`'s `Vector3`s, `RenderTexture`'s `Texture`s) is declared flattened,
+which keeps the C layout when all its fields are 4 bytes wide; reading such a
+field gives a copy, so write `cam.position = v`, not `cam.position.x = 1`. A
+few parts of raylib are not in it yet (structs with arrays, or with a nested
+struct holding pointers, such as `Sound` and `Music`, and the functions that
+take them); the generated file lists them at the end. That is why `cavern` is
+silent in the browser.
 
 ## Games
 
@@ -110,6 +115,7 @@ functions that take them); the generated file lists them at the end.
 | [snake](games/snake.rb) | arrows steer |
 | [rocks](games/rocks.rb) | left/right turn, up thrusts, SPACE fires; big rocks split in two |
 | [cavern](games/cavern.rb) | SPACE or a click flaps; keeps your best score in `.cavern-best` |
+| [maze](games/maze.rb) | up/down (or W/S) walk, left/right (or A/D) turn; find the gold light |
 
 ENTER restarts after a round. Passing a frame count (`ruby games/snake.rb 90`
 or `./build/snake 90`) runs that many frames, saves `shots/<game>.png` and

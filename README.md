@@ -7,9 +7,9 @@ the same source.
 
 *Żmij* is a many-headed dragon of Slavic folklore: one body, more than one head.
 
-| coins | breakout | snake | rocks |
-|---|---|---|---|
-| ![coins](shots/coins.png) | ![breakout](shots/breakout.png) | ![snake](shots/snake.png) | ![rocks](shots/rocks.png) |
+| coins | breakout | snake | rocks | cavern |
+|---|---|---|---|---|
+| ![coins](shots/coins.png) | ![breakout](shots/breakout.png) | ![snake](shots/snake.png) | ![rocks](shots/rocks.png) | ![cavern](shots/cavern.png) |
 
 ## How it works
 
@@ -109,6 +109,7 @@ functions that take them); the generated file lists them at the end.
 | [breakout](games/breakout.rb) | left/right move the paddle, SPACE launches |
 | [snake](games/snake.rb) | arrows steer |
 | [rocks](games/rocks.rb) | left/right turn, up thrusts, SPACE fires; big rocks split in two |
+| [cavern](games/cavern.rb) | SPACE or a click flaps; keeps your best score in `.cavern-best` |
 
 ENTER restarts after a round. Passing a frame count (`ruby games/snake.rb 90`
 or `./build/snake 90`) runs that many frames, saves `shots/<game>.png` and
